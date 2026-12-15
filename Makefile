@@ -1,0 +1,20 @@
+.PHONY: all test install uninstall
+
+all: panel input
+
+panel: panel.c lid.h
+	clang -O2 -Wall -Wextra $< -framework IOKit -framework CoreFoundation -o $@
+
+input: input.m lid.h
+	clang -O2 -Wall -Wextra $< -framework IOKit -framework Foundation -framework CoreFoundation -o $@
+
+test: all
+	./panel test
+	./input test
+	plutil -lint local.lidguard.*.plist
+
+install: test
+	sh services.sh install
+
+uninstall:
+	sh services.sh uninstall
