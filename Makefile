@@ -11,6 +11,7 @@ input: input.m lid.h
 test: all
 	./panel test
 	./input test
+	sh -n sleep-test
 	plutil -lint local.lidguard.*.plist
 
 install: test
