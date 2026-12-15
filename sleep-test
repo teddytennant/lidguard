@@ -22,6 +22,9 @@ case ${1:-run} in
     *) fail 'Usage: ./sleep-test [--check]' ;;
 esac
 on_ac || fail 'Plug in the charger first.'
+if launchctl print system/local.lidguard.cycle >/dev/null 2>&1; then
+    fail 'Automatic sleep is already enabled.'
+fi
 gui=gui/$(id -u)
 for job in system/local.lidguard.power "$gui/local.lidguard.display" "$gui/local.lidguard.input"; do
     launchctl print "$job" | grep -q 'state = running' || fail "$job is not running."

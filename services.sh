@@ -11,8 +11,29 @@ gui=gui/$uid
 agents=$HOME/Library/LaunchAgents
 power=/Library/LaunchDaemons/local.lidguard.power.plist
 bin=/Library/PrivilegedHelperTools
+cycle=/Library/LaunchDaemons/local.lidguard.cycle.plist
+
+disable_sleep() {
+    if launchctl print system/local.lidguard.cycle >/dev/null 2>&1; then
+        sudo launchctl bootout system/local.lidguard.cycle
+    fi
+    sudo rm -f "$cycle" "$bin/local.lidguard.cycle"
+}
 
 case "$1" in
+enable-sleep)
+    test ! -e "$cycle" && test ! -e "$bin/local.lidguard.cycle" || exit 1
+    for job in system/local.lidguard.power "$gui/local.lidguard.display" "$gui/local.lidguard.input"; do
+        launchctl print "$job" | grep -q 'state = running' || exit 1
+    done
+    ./panel check
+    ./input status | grep 'inputClosed=0'
+    sudo ./cycle check
+    sudo install -o root -g wheel -m 755 cycle "$bin/local.lidguard.cycle"
+    sudo install -o root -g wheel -m 644 local.lidguard.cycle.plist "$cycle"
+    sudo launchctl bootstrap system "$cycle" || { disable_sleep; exit 1; }
+    ;;
+disable-sleep) disable_sleep ;;
 install)
     if [ -e "$power" ]; then
         echo 'LidGuard is already installed.' >&2
@@ -40,6 +61,7 @@ install)
 uninstall)
     test -f "$bin/local.lidguard.panel" || exit 1
     sudo -v
+    disable_sleep
     for job in display input; do
         if launchctl print "$gui/local.lidguard.$job" >/dev/null 2>&1; then
             launchctl bootout "$gui/local.lidguard.$job"
